@@ -1,21 +1,5 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-
-# Virtual environment
-venv/
 .env
-
-# MSAL cache
-msal_cache.bin
-
-# VS Code
+__pycache__/
+*.pyc
 .vscode/
-
-# Logs
-*.log
-
-# OS files
-.DS_Store
-Thumbs.db
+msal_cache.bin
