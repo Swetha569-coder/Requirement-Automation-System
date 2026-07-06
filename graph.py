@@ -1,73 +1,61 @@
 import requests
 
-
 GRAPH_URL = "https://graph.microsoft.com/v1.0"
 
+# Reuse one HTTP connection
+session = requests.Session()
 
 
-# Create headers for Microsoft Graph API
+# ----------------------------
+# Create Graph API Headers
+# ----------------------------
 def get_headers(token):
-
     return {
-
         "Authorization": f"Bearer {token}",
-
         "Content-Type": "application/json"
-
     }
 
 
-
-
-# Check logged in Microsoft account
+# ----------------------------
+# Check Logged-in User
+# ----------------------------
 def check_user(token):
 
     url = f"{GRAPH_URL}/me"
 
-
-    response = requests.get(
-
+    response = session.get(
         url,
-
-        headers=get_headers(token)
-
+        headers=get_headers(token),
+        timeout=15
     )
-
-
-    print("\nSender Account Details:")
-
-    print(response.json())
-
 
     response.raise_for_status()
 
+    print("\nSender Account:")
+    print(response.json())
 
 
-
-# Get files from OneDrive
+# ----------------------------
+# List OneDrive Files
+# ----------------------------
 def list_files(token):
 
     url = f"{GRAPH_URL}/me/drive/root/children"
 
-
-    response = requests.get(
-
+    response = session.get(
         url,
-
-        headers=get_headers(token)
-
+        headers=get_headers(token),
+        timeout=15
     )
 
-
     response.raise_for_status()
-
 
     return response.json()
 
 
-
-
-# Get Excel worksheets
+# ----------------------------
+# List Worksheets
+# ----------------------------
 def list_worksheets(token, drive_id, file_id):
 
     url = (
@@ -75,25 +63,20 @@ def list_worksheets(token, drive_id, file_id):
         f"/items/{file_id}/workbook/worksheets"
     )
 
-
-    response = requests.get(
-
+    response = session.get(
         url,
-
-        headers=get_headers(token)
-
+        headers=get_headers(token),
+        timeout=15
     )
 
-
     response.raise_for_status()
-
 
     return response.json()
 
 
-
-
-# Get Excel tables
+# ----------------------------
+# List Excel Tables
+# ----------------------------
 def list_tables(token, drive_id, file_id):
 
     url = (
@@ -101,34 +84,21 @@ def list_tables(token, drive_id, file_id):
         f"/items/{file_id}/workbook/tables"
     )
 
-
-    response = requests.get(
-
+    response = session.get(
         url,
-
-        headers=get_headers(token)
-
+        headers=get_headers(token),
+        timeout=15
     )
 
-
-    print("Status:", response.status_code)
-
-    print("Response:")
-
-    print(response.text)
-
-
     response.raise_for_status()
-
 
     return response.json()
 
 
-
-
-# Read rows from Excel table
+# ----------------------------
+# Read Table Rows
+# ----------------------------
 def get_table_rows(token, drive_id, file_id, table_name):
-
 
     url = (
         f"{GRAPH_URL}/drives/{drive_id}"
@@ -136,126 +106,74 @@ def get_table_rows(token, drive_id, file_id, table_name):
         f"/workbook/tables/{table_name}/rows"
     )
 
-
-    response = requests.get(
-
+    response = session.get(
         url,
-
-        headers=get_headers(token)
-
+        headers=get_headers(token),
+        timeout=15
     )
 
-
-    print("Rows Status:", response.status_code)
-
-
     response.raise_for_status()
-
 
     return response.json()
 
 
-
-
-# Send email through Outlook
+# ----------------------------
+# Send Outlook Email
+# ----------------------------
 def send_mail(token, receiver_email, message):
-
 
     url = f"{GRAPH_URL}/me/sendMail"
 
-
-
     email_data = {
-
 
         "message": {
 
-
             "subject": "New Requirement Submitted",
-
-
 
             "body": {
 
-
                 "contentType": "HTML",
 
-
                 "content": f"""
-
 <h2>New Requirement Submitted</h2>
 
 <p>
 {message.replace(chr(10), "<br>")}
 </p>
 
+<br>
 
 <p>
 Regards,<br>
 Requirement Automation System
 </p>
-
 """
 
             },
 
-
-
             "toRecipients": [
 
-
                 {
-
                     "emailAddress": {
-
-
                         "address": receiver_email
-
-
                     }
-
                 }
-
 
             ]
 
-
         },
-
 
         "saveToSentItems": True
 
-
     }
 
-
-
-
-    response = requests.post(
-
+    response = session.post( 
         url,
-
         headers=get_headers(token),
-
-        json=email_data
-
+        json=email_data,
+        timeout=20
     )
 
-
-
-    print("Mail Status:", response.status_code)
-
-
-
-    if response.status_code == 202:
-
-        print("Email sent successfully")
-
-
-    else:
-
-        print(response.text)
-
-
-
     response.raise_for_status()
+
+    print("Email sent successfully.")
