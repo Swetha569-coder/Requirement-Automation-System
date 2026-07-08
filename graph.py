@@ -1,3 +1,5 @@
+import os
+import base64
 import requests
 
 GRAPH_URL = "https://graph.microsoft.com/v1.0"
@@ -120,33 +122,96 @@ def get_table_rows(token, drive_id, file_id, table_name):
 # ----------------------------
 # Send Outlook Email
 # ----------------------------
-def send_mail(token, receiver_email, message):
+def send_mail(
+    token,
+    receiver_email,
+    message,
+    attachment_path=None
+):
 
     url = f"{GRAPH_URL}/me/sendMail"
+
+    attachments = []
+
+    # Attach DOCX report if provided
+    if attachment_path and os.path.exists(attachment_path):
+
+        with open(attachment_path, "rb") as file:
+            encoded_file = base64.b64encode(
+                file.read()
+            ).decode("utf-8")
+
+        attachments.append({
+
+            "@odata.type":
+            "#microsoft.graph.fileAttachment",
+
+            "name":
+            os.path.basename(attachment_path),
+
+            "contentType":
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+
+            "contentBytes":
+            encoded_file
+
+        })
 
     email_data = {
 
         "message": {
 
-            "subject": "New Requirement Submitted",
+            "subject":
+            "New Requirement Submitted - AI Analysis",
 
             "body": {
 
                 "contentType": "HTML",
 
                 "content": f"""
-<h2>New Requirement Submitted</h2>
+<html>
+
+<body style="font-family:Calibri;">
+
+<h2 style="color:#0078D4;">
+New Requirement Submitted
+</h2>
 
 <p>
-{message.replace(chr(10), "<br>")}
+A new requirement has been received and analyzed.
+</p>
+
+<hr>
+
+<pre style="
+font-size:14px;
+font-family:Calibri;
+white-space:pre-wrap;">
+{message}
+</pre>
+
+<hr>
+
+<h3>
+📄 AI Generated Report
+</h3>
+
+<p>
+The detailed Requirement Analysis Report is attached
+to this email.
 </p>
 
 <br>
 
-<p>
-Regards,<br>
-Requirement Automation System
-</p>
+Regards,
+
+<br><br>
+
+<b>Requirement Automation System</b>
+
+</body>
+
+</html>
 """
 
             },
@@ -154,12 +219,18 @@ Requirement Automation System
             "toRecipients": [
 
                 {
+
                     "emailAddress": {
+
                         "address": receiver_email
+
                     }
+
                 }
 
-            ]
+            ],
+
+            "attachments": attachments
 
         },
 
@@ -167,13 +238,26 @@ Requirement Automation System
 
     }
 
-    response = session.post( 
-        url,
-        headers=get_headers(token),
-        json=email_data,
-        timeout=20
-    )
+    try:
 
-    response.raise_for_status()
+        response = session.post(
 
-    print("Email sent successfully.")
+            url,
+
+            headers=get_headers(token),
+
+            json=email_data,
+
+            timeout=30
+
+        )
+
+        response.raise_for_status()
+
+        print("✅ Outlook email sent successfully.")
+
+    except requests.exceptions.RequestException as e:
+
+        print("❌ Failed to send Outlook email.")
+        print(e)
+        raise
